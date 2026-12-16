@@ -1,47 +1,73 @@
 import logging
 from typing import List, Dict, Any
+
 from app.config import settings
 
 log = logging.getLogger(__name__)
 
+
 class VectorStoreEngine:
     """
-    Qdrant Vector Store & RAG Retrieval Engine.
-    Handles embedding generation, vector collection indexing, and similarity search.
+    Vector store abstraction for the AegisFlow RAG pipeline.
+
+    The current implementation uses a small local demo knowledge base.
+    Qdrant-backed embedding and similarity search will replace this
+    implementation in the next stage.
     """
 
     def __init__(self):
         self.collection_name = settings.QDRANT_COLLECTION_NAME
-        self.vector_size = 384  # Standard size for mini-LM embeddings
-        # Local mock initialization for standalone execution & testing
+        self.vector_size = 384
         self.is_connected = False
-        log.info(f"Initialized VectorStoreEngine for collection '{self.collection_name}'")
 
-    def search_relevant_context(self, query: str, top_k: int = 3) -> List[Dict[str, Any]]:
+        log.info(
+            "Initialized VectorStoreEngine for collection '%s'",
+            self.collection_name,
+        )
+
+    def search_relevant_context(
+        self,
+        query: str,
+        top_k: int = 3,
+    ) -> List[Dict[str, Any]]:
         """
-        Performs vector similarity search against the knowledge base.
-        Returns top-K relevant grounded chunks with confidence scores and citations.
+        Return demo knowledge-base chunks for local development.
+
+        This temporary implementation keeps the API contract stable while
+        the Qdrant-backed retrieval layer is being integrated.
         """
-        # Production grounded context chunks matching query topics
-        grounded_knowledge = [
+
+        demo_knowledge = [
             {
                 "chunk_id": "kb_doc_101",
-                "content": "Quilr enterprise security guidelines strictly prohibit transferring unencrypted API tokens outside cluster boundaries.",
+                "content": (
+                    "Customer support tickets containing sensitive personal "
+                    "information must be redacted before being processed by "
+                    "external AI services."
+                ),
                 "score": 0.94,
-                "source": "Security_Policy_v4.pdf"
+                "source": "data_security_policy.md",
             },
             {
                 "chunk_id": "kb_doc_204",
-                "content": "Data Explorer tables execute native ClickHouse aggregations via Spring JDBC NamedParameterJdbcTemplate.",
+                "content": (
+                    "Background processing services should use idempotent "
+                    "operations and retry policies to safely recover from "
+                    "temporary failures."
+                ),
                 "score": 0.89,
-                "source": "Architecture_Spec_2026.md"
+                "source": "backend_reliability_guide.md",
             },
             {
                 "chunk_id": "kb_doc_309",
-                "content": "All telemetry event streams must be published to Kafka topic aegis.telemetry.events prior to OLAP logging.",
+                "content": (
+                    "AI request telemetry should capture request identifiers, "
+                    "latency, policy decisions, and redaction counts without "
+                    "persisting raw sensitive prompt data."
+                ),
                 "score": 0.85,
-                "source": "Event_Ingestion_Doc.pdf"
-            }
+                "source": "ai_observability_standard.md",
+            },
         ]
-        
-        return grounded_knowledge[:top_k]
+
+        return demo_knowledge[:top_k]
