@@ -22,10 +22,22 @@ class VectorStoreEngine:
     def __init__(self):
         self.collection_name = settings.QDRANT_COLLECTION_NAME
         self.vector_size = 384
+
+        # Local embedding model. No external embedding API is required.
+        self.embedding_model = SentenceTransformer(
+            "sentence-transformers/all-MiniLM-L6-v2"
+        )
+
+        # Connect to the Qdrant service configured for the environment.
+        self.client = QdrantClient(
+            host=settings.QDRANT_HOST,
+            port=settings.QDRANT_PORT,
+        )
+
         self.is_connected = False
 
         log.info(
-            "Initialized VectorStoreEngine for collection '%s'",
+            "Initialized VectorStoreEngine for Qdrant collection '%s'",
             self.collection_name,
         )
 
