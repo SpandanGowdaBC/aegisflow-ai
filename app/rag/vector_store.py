@@ -14,9 +14,12 @@ class VectorStoreEngine:
     """
     Vector store abstraction for the AegisFlow RAG pipeline.
 
-    The current implementation uses a small local demo knowledge base.
-    Qdrant-backed embedding and similarity search will replace this
-    implementation in the next stage.
+        """
+    Qdrant-backed vector store for the AegisFlow RAG pipeline.
+
+    Documents and queries are embedded with SentenceTransformers
+    and retrieved using cosine similarity search.
+    """
     """
 
     def __init__(self):
@@ -146,43 +149,30 @@ class VectorStoreEngine:
         top_k: int = 3,
     ) -> List[Dict[str, Any]]:
         """
-        Return demo knowledge-base chunks for local development.
-
-        This temporary implementation keeps the API contract stable while
-        the Qdrant-backed retrieval layer is being integrated.
+        Perform semantic similarity search against Qdrant.
         """
 
-        demo_knowledge = [
-            {
-                "chunk_id": "kb_doc_101",
-                "content": (
-                    "Customer support tickets containing sensitive personal "
-                    "information must be redacted before being processed by "
-                    "external AI services."
-                ),
-                "score": 0.94,
-                "source": "data_security_policy.md",
-            },
-            {
-                "chunk_id": "kb_doc_204",
-                "content": (
-                    "Background processing services should use idempotent "
-                    "operations and retry policies to safely recover from "
-                    "temporary failures."
-                ),
-                "score": 0.89,
-                "source": "backend_reliability_guide.md",
-            },
-            {
-                "chunk_id": "kb_doc_309",
-                "content": (
-                    "AI request telemetry should capture request identifiers, "
-                    "latency, policy decisions, and redaction counts without "
-                    "persisting raw sensitive prompt data."
-                ),
-                "score": 0.85,
-                "source": "ai_observability_standard.md",
-            },
+        query_vector = self.embedding_model.encode(query).tolist()
+
+        search_results = self.client.search(
+            collection_name=self.collection_name,
+            query_vector=query_vector,
+            limit=top_k,
+        )
+
+        grounded_chunks = []
+
+        for result in search_results:
+            grounded_chunks.append(
+                {
+                    "chunk_id": str(result.id),
+                    "content": result.payload.get("content", ""),
+                    "score": round(float(result.score), 4),
+                    "source": result.payload.get("source", "unknown"),
+                }
+            )
+
+        return grounded_chunks
         ]
 
         return demo_knowledge[:top_k]
