@@ -1,6 +1,10 @@
 import logging
 from typing import List, Dict, Any
 
+from qdrant_client import QdrantClient
+from qdrant_client.models import Distance, VectorParams, PointStruct
+from sentence_transformers import SentenceTransformer
+
 from app.config import settings
 
 log = logging.getLogger(__name__)
