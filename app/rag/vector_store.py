@@ -35,6 +35,7 @@ class VectorStoreEngine:
         )
 
         self._ensure_collection()
+        self._seed_knowledge_base()
         self.is_connected = True
 
         log.info(
@@ -68,6 +69,77 @@ class VectorStoreEngine:
                 "Qdrant collection '%s' already exists",
                 self.collection_name,
             )
+
+    def _seed_knowledge_base(self):
+        """
+        Add demo documents to Qdrant when the collection is empty.
+        """
+
+        collection_info = self.client.get_collection(
+            collection_name=self.collection_name
+        )
+
+        if collection_info.points_count > 0:
+            log.info("Knowledge base already contains documents")
+            return
+
+        documents = [
+            {
+                "id": 101,
+                "content": (
+                    "Customer support tickets containing sensitive personal "
+                    "information must be redacted before being processed by "
+                    "external AI services."
+                ),
+                "source": "data_security_policy.md",
+            },
+            {
+                "id": 204,
+                "content": (
+                    "Background processing services should use idempotent "
+                    "operations and retry policies to safely recover from "
+                    "temporary failures."
+                ),
+                "source": "backend_reliability_guide.md",
+            },
+            {
+                "id": 309,
+                "content": (
+                    "AI request telemetry should capture request identifiers, "
+                    "latency, policy decisions, and redaction counts without "
+                    "persisting raw sensitive prompt data."
+                ),
+                "source": "ai_observability_standard.md",
+            },
+        ]
+
+        points = []
+
+        for document in documents:
+            embedding = self.embedding_model.encode(
+                document["content"]
+            ).tolist()
+
+            points.append(
+                PointStruct(
+                    id=document["id"],
+                    vector=embedding,
+                    payload={
+                        "content": document["content"],
+                        "source": document["source"],
+                    },
+                )
+            )
+
+        self.client.upsert(
+            collection_name=self.collection_name,
+            points=points,
+        )
+
+        log.info(
+            "Seeded %d documents into Qdrant",
+            len(points),
+        )
     def search_relevant_context(
         self,
         query: str,
