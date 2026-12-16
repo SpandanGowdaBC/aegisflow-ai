@@ -34,13 +34,40 @@ class VectorStoreEngine:
             port=settings.QDRANT_PORT,
         )
 
-        self.is_connected = False
+        self._ensure_collection()
+        self.is_connected = True
 
         log.info(
             "Initialized VectorStoreEngine for Qdrant collection '%s'",
             self.collection_name,
         )
 
+    def _ensure_collection(self):
+        """
+        Create the Qdrant collection if it does not already exist.
+        """
+
+        collections = self.client.get_collections().collections
+        collection_names = [collection.name for collection in collections]
+
+        if self.collection_name not in collection_names:
+            self.client.create_collection(
+                collection_name=self.collection_name,
+                vectors_config=VectorParams(
+                    size=self.vector_size,
+                    distance=Distance.COSINE,
+                ),
+            )
+
+            log.info(
+                "Created Qdrant collection '%s'",
+                self.collection_name,
+            )
+        else:
+            log.info(
+                "Qdrant collection '%s' already exists",
+                self.collection_name,
+            )
     def search_relevant_context(
         self,
         query: str,
