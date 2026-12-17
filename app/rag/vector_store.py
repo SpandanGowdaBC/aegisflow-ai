@@ -12,14 +12,10 @@ log = logging.getLogger(__name__)
 
 class VectorStoreEngine:
     """
-    Vector store abstraction for the AegisFlow RAG pipeline.
-
-        """
     Qdrant-backed vector store for the AegisFlow RAG pipeline.
 
     Documents and queries are embedded with SentenceTransformers
     and retrieved using cosine similarity search.
-    """
     """
 
     def __init__(self):
@@ -173,6 +169,3 @@ class VectorStoreEngine:
             )
 
         return grounded_chunks
-        ]
-
-        return demo_knowledge[:top_k]
