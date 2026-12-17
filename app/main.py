@@ -111,11 +111,6 @@ def query_rag(payload: RAGQueryRequest):
     }
 
 @app.get("/v1/telemetry/stats", tags=["Telemetry Metrics"])
+@app.get("/v1/telemetry/stats", tags=["Telemetry Metrics"])
 def get_telemetry_stats():
-    return {
-        "total_requests_processed": 14205,
-        "blocked_injections": 342,
-        "total_pii_redacted": 1289,
-        "average_latency_ms": 14.2,
-        "active_telemetry_stream": "kafka:aegis.telemetry.events -> ClickHouse:aegisflow_telemetry"
-    }
+    return clickhouse_logger.get_stats()

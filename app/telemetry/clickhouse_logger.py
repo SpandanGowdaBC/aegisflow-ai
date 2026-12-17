@@ -140,5 +140,48 @@ class ClickHouseTelemetryLogger:
             return True
 
         except Exception:
-            log.exception("Failed to persist guardrail event to ClickHouse")
+            log.exception(
+                "Failed to persist guardrail event to ClickHouse"
+            )
             return False
+
+    def get_stats(self) -> Dict[str, Any]:
+        """
+        Return aggregated telemetry statistics from ClickHouse.
+        """
+        try:
+            result = self.client.query(
+                f"""
+                SELECT
+                    count() AS total_requests_processed,
+                    countIf(status != 'PASSED') AS blocked_injections,
+                    sum(redactions_count) AS total_pii_redacted,
+                    round(avg(execution_time_ms), 2) AS average_latency_ms
+                FROM {self.db}.guardrail_events
+                """
+            )
+
+            row = result.result_rows[0]
+
+            return {
+                "total_requests_processed": row[0],
+                "blocked_injections": row[1],
+                "total_pii_redacted": row[2],
+                "average_latency_ms": row[3],
+                "active_telemetry_stream":
+                    "kafka:aegis.telemetry.events -> "
+                    "ClickHouse:aegisflow_telemetry",
+            }
+
+        except Exception:
+            log.exception(
+                "Failed to retrieve telemetry stats from ClickHouse"
+            )
+
+            return {
+                "total_requests_processed": 0,
+                "blocked_injections": 0,
+                "total_pii_redacted": 0,
+                "average_latency_ms": 0.0,
+                "active_telemetry_stream": "unavailable",
+            }
