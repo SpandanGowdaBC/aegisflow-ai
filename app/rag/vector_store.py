@@ -3,6 +3,7 @@ from typing import List, Dict, Any
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct
+from qdrant_client.http.exceptions import UnexpectedResponse
 from sentence_transformers import SentenceTransformer
 
 from app.config import settings
@@ -45,29 +46,41 @@ class VectorStoreEngine:
     def _ensure_collection(self):
         """
         Create the Qdrant collection if it does not already exist.
+        Handles concurrent collection creation safely.
         """
 
         collections = self.client.get_collections().collections
         collection_names = [collection.name for collection in collections]
 
         if self.collection_name not in collection_names:
-            self.client.create_collection(
-                collection_name=self.collection_name,
-                vectors_config=VectorParams(
-                    size=self.vector_size,
-                    distance=Distance.COSINE,
-                ),
-            )
+            try:
+                self.client.create_collection(
+                    collection_name=self.collection_name,
+                    vectors_config=VectorParams(
+                        size=self.vector_size,
+                        distance=Distance.COSINE,
+                    ),
+                )
 
-            log.info(
-                "Created Qdrant collection '%s'",
-                self.collection_name,
-            )
+                log.info(
+                    "Created Qdrant collection '%s'",
+                    self.collection_name,
+                )
+
+            except UnexpectedResponse as exc:
+                if exc.status_code != 409:
+                    raise
+
+                log.info(
+                    "Qdrant collection '%s' was created concurrently",
+                    self.collection_name,
+                )
         else:
             log.info(
                 "Qdrant collection '%s' already exists",
                 self.collection_name,
             )
+
 
     def _seed_knowledge_base(self):
         """
@@ -169,3 +182,4 @@ class VectorStoreEngine:
             )
 
         return grounded_chunks
+
