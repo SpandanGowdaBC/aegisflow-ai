@@ -1,0 +1,30 @@
+name: AegisFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start infrastructure
+        run: docker compose up -d --build
+
+      - name: Run test suite
+        run: docker compose exec -T app pytest -v
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: Stop containers
+        if: always()
+        run: docker compose down
