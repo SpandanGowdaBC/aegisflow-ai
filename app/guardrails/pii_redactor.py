@@ -13,7 +13,7 @@ class PIIRedactor:
         "PHONE": r"\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b",
         "SSN": r"\b\d{3}-\d{2}-\d{4}\b",
         "CREDIT_CARD": r"\b(?:\d{4}[-\s]?){3}\d{4}\b",
-        "API_KEY": r"(?i)(?:api[_-]?key|secret|token|password)\s*[:=]\s*['\"]?([a-zA-Z0-9_\-]{16,})['\"]?",
+        "API_KEY": r"(?i)(?:api[\s_-]?key|secret|token|password)\s*(?::|=|\bis\b)\s*['\"]?([a-zA-Z0-9_\-]{16,})['\"]?",
         "JWT": r"eyJ[a-zA-Z0-9_-]+\.eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+"
     }
 
