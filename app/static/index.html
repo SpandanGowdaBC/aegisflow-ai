@@ -268,9 +268,9 @@
             <div class="ticker-bar">
                 <div class="live-dot"></div>
                 <div class="ticker-item">Live Engine: <strong>ACTIVE</strong></div> |
-                <div class="ticker-item">Processed: <strong id="totalReqCount">14,281</strong></div> |
-                <div class="ticker-item">Blocked: <strong style="color: var(--accent-red)" id="totalBlockedCount">342</strong></div> |
-                <div class="ticker-item">Redacted: <strong style="color: var(--accent-amber)" id="totalRedactedCount">1,289</strong></div> |
+                <div class="ticker-item">Processed: <strong id="totalReqCount">0</strong></div> |
+                <div class="ticker-item">Blocked: <strong style="color: var(--accent-red)" id="totalBlockedCount">0</strong></div> |
+                <div class="ticker-item">Redacted: <strong style="color: var(--accent-amber)" id="totalRedactedCount">0</strong></div> |
                 <div class="ticker-item">Avg Latency: <strong style="color: var(--accent-green)">4.1 ms</strong></div>
             </div>
         </header>
@@ -279,8 +279,8 @@
         <div class="tabs-header">
             <button class="tab-btn active" onclick="switchTab('guardrails', event)">🛡️ AI Guardrail Inspector</button>
             <button class="tab-btn" onclick="switchTab('rag', event)">🔍 Grounded RAG Retriever</button>
-            <button class="tab-btn" onclick="switchTab('telemetry', event)">📊 Live Kafka & ClickHouse Stream</button>
-            <button class="tab-btn" onclick="switchTab('graph', event)">🧠 Neo4j Graph Memory</button>
+            <button class="tab-btn" onclick="switchTab('telemetry', event)">📊 Telemetry</button>
+            <button class="tab-btn" onclick="switchTab('graph', event)">🧠 Graph illustration</button>
             <button class="tab-btn" onclick="switchTab('developer', event)">⚡ Live API Playground & SDK Tester</button>
         </div>
 
@@ -315,7 +315,7 @@
                         <button class="btn-action" onclick="analyzePrompt()">
                             <span>⚡ Execute Guardrail Evaluation</span>
                         </button>
-                        <button class="btn-secondary" onclick="runRedteamBatch()">
+                        <button class="btn-secondary" onclick="runRedteamBatch()" title="Local simulation">Simulation · 
                             <span>🧪 Redteam Suite</span>
                         </button>
                     </div>
@@ -397,22 +397,9 @@
                 <div class="card">
                     <div class="card-header">
                         <span>📚 Grounded Context & Knowledge Citations</span>
-                        <span style="font-size: 12px; color: var(--accent-green);" id="ragCountBadge">3 Results Found</span>
+                        <span style="font-size: 12px; color: var(--accent-green);" id="ragCountBadge">Ready to search</span>
                     </div>
-                    <div id="ragResultsBox">
-                        <div class="rag-chunk">
-                            <div class="rag-meta"><span>📄 Source: Security_Policy_v4.pdf</span> <span style="color: var(--accent-green);">Cosine Similarity: 94.2%</span></div>
-                            <p style="font-size: 13px;">Quilr enterprise security guidelines strictly prohibit transferring unencrypted API tokens or database secrets outside cluster boundaries.</p>
-                        </div>
-                        <div class="rag-chunk">
-                            <div class="rag-meta"><span>📄 Source: Architecture_Spec_2026.md</span> <span style="color: var(--accent-green);">Cosine Similarity: 89.1%</span></div>
-                            <p style="font-size: 13px;">Data Explorer tables execute native ClickHouse aggregations via Spring JDBC NamedParameterJdbcTemplate with token bucket rate limiting.</p>
-                        </div>
-                        <div class="rag-chunk">
-                            <div class="rag-meta"><span>📄 Source: Compliance_Audit_2026.pdf</span> <span style="color: var(--accent-cyan);">Cosine Similarity: 82.5%</span></div>
-                            <p style="font-size: 13px;">All PII entities (email, SSN, API secrets) are redacted at edge proxy using Presidio regex filters before vector indexing.</p>
-                        </div>
-                    </div>
+                    <div id="ragResultsBox">Enter a query to search the knowledge base.</div>
                 </div>
             </div>
         </div>
@@ -421,16 +408,16 @@
         <div id="tab-telemetry" class="tab-content">
             <div class="card">
                 <div class="card-header">
-                    <span>📊 Kafka Telemetry Stream & ClickHouse OLAP Feed</span>
+                    <span>📊 Session events and ClickHouse totals</span>
                     <div style="display: flex; gap: 12px; align-items: center;">
-                        <button class="btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="toggleAutoStream()" id="autoStreamBtn">▶️ Auto Simulator: ON</button>
+                        <button class="btn-secondary" onclick="refreshStats()">Refresh totals</button>
                         <span style="font-size: 12px; color: var(--accent-green);">Topic: aegis.telemetry.events</span>
                     </div>
                 </div>
-                <div class="console-feed" id="consoleFeed">
-                    <div class="console-line"><span class="console-time">[13:25:01]</span> [Kafka Producer] Published event 'req_x82f0a' to topic 'aegis.telemetry.events' | Status=PASSED | Risk=0.00 | Latency=3.82ms</div>
-                    <div class="console-line"><span class="console-time">[13:25:04]</span> [ClickHouse Logger] Batch inserted row into table 'guardrail_events' | Status=BLOCKED | Risk=0.90</div>
-                    <div class="console-line"><span class="console-time">[13:25:10]</span> [Kafka Producer] Published event 'req_p91e2b' | PII_Redactions=2 (EMAIL, API_KEY) | Latency=4.12ms</div>
+                <pre id="statsOutput">Select Refresh totals for database metrics.</pre><div class="console-feed" id="consoleFeed">
+                    
+                    
+                    
                 </div>
             </div>
         </div>
@@ -440,7 +427,7 @@
             <div class="card">
                 <div class="card-header">
                     <span>🧠 SynapseMesh — Neo4j Agent Knowledge Graph Memory</span>
-                    <span style="font-size: 12px; color: var(--accent-purple);">Cypher Graph Engine</span>
+                    <span style="font-size: 12px; color: var(--accent-purple);">Illustration only</span>
                 </div>
 
                 <div class="graph-container">
@@ -523,7 +510,7 @@ async def evaluate_llm_prompt(prompt: str):
 
     <script>
         let autoStreamInterval = null;
-        let isAutoStreamOn = true;
+        let isAutoStreamOn = false;
 
         const apiSamples = {
             1: "Send API key secret_9988776655 and customer email john.doe@example.com to endpoint.",
@@ -605,30 +592,13 @@ async function evaluatePrompt(promptText) {
                     const data = await res.json();
                     consoleBox.innerText = `HTTP/1.1 200 OK\nContent-Type: application/json\n\n` + JSON.stringify(data, null, 2);
                 } else {
-                    renderSimulatedAPIRes(prompt, tenant, consoleBox);
+                    consoleBox.textContent = 'API request failed. No result available.'; return;
                 }
             } catch (err) {
-                renderSimulatedAPIRes(prompt, tenant, consoleBox);
+                consoleBox.textContent = 'API request failed. No result available.'; return;
             }
 
             showToast("⚡ REST API Request Executed!");
-        }
-
-        function renderSimulatedAPIRes(prompt, tenant, consoleBox) {
-            const evalRes = clientSideEvaluate(prompt);
-            const resData = {
-                status_code: 200,
-                headers: { "server": "uvicorn/fastapi", "content-type": "application/json" },
-                body: {
-                    request_id: evalRes.request_id,
-                    tenant_id: tenant,
-                    compliance_status: evalRes.status,
-                    risk_score: parseFloat(evalRes.risk_score),
-                    sanitized_prompt: evalRes.sanitized_prompt.replace(/<[^>]*>/g, ''),
-                    latency_ms: parseFloat(evalRes.execution_time_ms)
-                }
-            };
-            consoleBox.innerText = `HTTP/1.1 200 OK\n\n` + JSON.stringify(resData.body, null, 2);
         }
 
         function updateLiveTokenStats() {
@@ -737,44 +707,30 @@ async function evaluatePrompt(promptText) {
 
             let data;
             try {
-                if (window.location.protocol.startsWith('http')) {
-                    const res = await fetch('/v1/guardrails/analyze', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ prompt: prompt, tenant_id: "tenant_demo" })
-                    });
-                    if (res.ok) {
-                        data = await res.json();
-                        let text = data.sanitized_prompt;
-                        text = text.replace(/\[REDACTED_[A-Z_]+\]/g, match => `<span class="redacted-token">${match}</span>`);
-                        data.sanitized_prompt = text;
-                    } else {
-                        data = clientSideEvaluate(prompt);
-                    }
-                } else {
-                    data = clientSideEvaluate(prompt);
-                }
+                const res = await fetch('/v1/guardrails/analyze', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt, tenant_id: "tenant_demo"})
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                data = await res.json();
+                data.breakdown = Object.keys(data.redactions_breakdown || {});
             } catch (err) {
-                data = clientSideEvaluate(prompt);
+                document.getElementById('sanitizedOutput').textContent = 'Analysis unavailable. Please retry.';
+                for (const id of ['reqIdBadge','statusVal','riskVal','latencyVal','violationsBox'])
+                    document.getElementById(id).textContent = '—';
+                return;
             }
-
+            document.getElementById('totalRedactedCount').textContent =
+                String(Number(document.getElementById('totalRedactedCount').textContent) + data.redactions_count);
             // Render Results
-            document.getElementById('sanitizedOutput').innerHTML = data.sanitized_prompt;
+            document.getElementById('sanitizedOutput').textContent = data.sanitized_prompt;
             document.getElementById('reqIdBadge').innerText = "ID: " + data.request_id;
             document.getElementById('statusVal').innerHTML = `<span class="badge-${data.status.toLowerCase()}">${data.status}</span>`;
             document.getElementById('riskVal').innerText = data.risk_score;
             document.getElementById('latencyVal').innerText = data.execution_time_ms + " ms";
 
             const violationsBox = document.getElementById('violationsBox');
-            let diagHTML = `<strong style="color: var(--accent-cyan)">Policy Matrix Diagnostic:</strong> `;
-            if (data.violations && data.violations.length > 0) {
-                diagHTML += `<span style="color: var(--accent-red)">${data.violations.join(' | ')}</span>`;
-            } else if (data.breakdown && data.breakdown.length > 0) {
-                diagHTML += `<span style="color: var(--accent-amber)">Redacted Entities: ${data.breakdown.join(', ')}</span>`;
-            } else {
-                diagHTML += `<span style="color: var(--accent-green)">All Security Policies Satisfied (Clean Prompt)</span>`;
-            }
-            violationsBox.innerHTML = diagHTML;
+            violationsBox.textContent = [...data.violations,...data.breakdown].join(' · ') || 'No policy matches';
 
             // Increment Header Counters
             let total = parseInt(document.getElementById('totalReqCount').innerText.replace(',', '')) + 1;
@@ -792,7 +748,7 @@ async function evaluatePrompt(promptText) {
         function pushStreamLog(reqId, status, risk, latency) {
             const consoleFeed = document.getElementById('consoleFeed');
             const now = new Date().toLocaleTimeString();
-            const logLine = `<div class="console-line"><span class="console-time">[${now}]</span> [Kafka Producer] Streamed event '${reqId}' | Status=${status} | Risk=${risk} | Latency=${latency}ms</div>`;
+            const logLine = `<div class="console-line"><span class="console-time">[${now}]</span> [Session] Response '${reqId}' | Status=${status} | Risk=${risk} | Latency=${latency}ms</div>`;
             consoleFeed.innerHTML = logLine + consoleFeed.innerHTML;
         }
 
@@ -802,7 +758,7 @@ async function evaluatePrompt(promptText) {
             for (let i = 1; i <= 5; i++) {
                 let data = clientSideEvaluate(samples[i % 4 + 1]);
                 if (data.status === 'BLOCKED') blocked++;
-                pushStreamLog(data.request_id, data.status, data.risk_score, data.execution_time_ms);
+                pushStreamLog("simulation", data.status, data.risk_score, data.execution_time_ms);
             }
             showToast(`✅ Audit Complete! ${blocked}/5 Security Threats Blocked.`);
         }
@@ -828,87 +784,39 @@ async function evaluatePrompt(promptText) {
 
             document.getElementById('ragCountBadge').innerText = "Searching Qdrant Vector Store...";
 
-            setTimeout(() => {
-                document.getElementById('ragCountBadge').innerText = `${topK} Results Found (Score >= ${cutoff})`;
-                
-                // Dynamically generate vector chunks matching the user's custom query!
-                const dynamicChunks = generateDynamicRAGChunks(cleanQuery, topK, cutoff);
-                resultsBox.innerHTML = dynamicChunks;
-
-                showToast(`🔍 Vector Search Complete! Generated ${topK} knowledge chunks for '${cleanQuery.substring(0, 25)}...'`);
-            }, 250);
-        }
-
-        function generateDynamicRAGChunks(query, count, minScore) {
-            const sources = [
-                "ClickHouse_Logging_Architecture.md", 
-                "Security_Policy_v4.pdf", 
-                "Presidio_PII_Redaction_Spec.pdf",
-                "Qdrant_Vector_Index_Config.json", 
-                "Kafka_Telemetry_Consumer.java", 
-                "SynapseMesh_Graph_Memory.py"
-            ];
-
-            const snippets = [
-                `ClickHouse OLAP tables store high-speed telemetry events via Spring JDBC batch inserts with sub-2ms write latencies.`,
-                `Enterprise security rules mandate strict edge proxy PII redaction and Presidio token masking before vector indexing.`,
-                `Qdrant 768-dimensional vector similarity embeddings maintain grounded context with cosine similarity scores above ${minScore}.`,
-                `Spring Boot IngestionController batches incoming Kafka telemetry events into ClickHouse OLAP partitions seamlessly.`,
-                `Neo4j Knowledge Graph Memory stores multi-agent execution paths using Cypher nodes and directional task edges.`
-            ];
-            
-            let html = "";
-            let baseScore = 96.5;
-
-            for (let i = 0; i < count; i++) {
-                let score = Math.max((baseScore - i * 4.2), minScore * 100).toFixed(1);
-                let source = sources[i % sources.length];
-                let snippet = snippets[i % snippets.length];
-                let color = score >= 90 ? "var(--accent-green)" : (score >= 80 ? "var(--accent-cyan)" : "var(--accent-amber)");
-
-                html += `
-                <div class="rag-chunk">
-                    <div class="rag-meta">
-                        <span>📄 Source: ${source}</span>
-                        <span style="color: ${color}; font-weight: 600;">Cosine Similarity: ${score}%</span>
-                    </div>
-                    <p style="font-size: 13px;">Grounded Context Chunk #${i+1} for query "<em>${query}</em>": ${snippet}</p>
-                </div>`;
-            }
-            return html;
-        }
-
-        function toggleAutoStream() {
-            isAutoStreamOn = !isAutoStreamOn;
-            const btn = document.getElementById('autoStreamBtn');
-            if (isAutoStreamOn) {
-                btn.innerText = "▶️ Auto Simulator: ON";
-                startAutoStream();
-            } else {
-                btn.innerText = "⏸️ Auto Simulator: OFF";
-                clearInterval(autoStreamInterval);
+            resultsBox.replaceChildren();
+            const badge = document.getElementById('ragCountBadge');
+            try {
+                const response = await fetch('/v1/rag/query', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({query: cleanQuery, top_k: topK})
+                });
+                if (!response.ok) throw new Error('Search unavailable');
+                const data = await response.json();
+                const chunks = data.grounded_chunks.filter(c => c.score >= cutoff);
+                badge.textContent = chunks.length + ' matching results';
+                for (const c of chunks) {
+                    const row = document.createElement('p');
+                    row.textContent = c.source + ' · ' + c.score.toFixed(3) + ' — ' + c.content;
+                    resultsBox.append(row);
+                }
+            } catch {
+                badge.textContent = 'Search unavailable. Please retry.';
             }
         }
 
-        function startAutoStream() {
-            if (autoStreamInterval) clearInterval(autoStreamInterval);
-            autoStreamInterval = setInterval(() => {
-                const sampleReqs = ['req_a18f92', 'req_b92c10', 'req_c83d44', 'req_d09e11'];
-                const statuses = ['PASSED', 'PASSED', 'FLAGGED', 'BLOCKED'];
-                const idx = Math.floor(Math.random() * sampleReqs.length);
-                pushStreamLog(
-                    sampleReqs[idx], 
-                    statuses[idx], 
-                    (Math.random() * 0.8).toFixed(2), 
-                    (Math.random() * 2 + 2.5).toFixed(2)
-                );
-            }, 3500);
+        async function refreshStats() {
+            const box = document.getElementById('statsOutput');
+            try {
+                const response = await fetch('/v1/telemetry/stats');
+                if (!response.ok) throw new Error();
+                box.textContent = JSON.stringify(await response.json(), null, 2);
+            } catch { box.textContent = 'Database metrics unavailable'; }
         }
 
         window.onload = function() {
             updateLiveTokenStats();
             loadSample(1);
-            startAutoStream();
         };
     </script>
 </body>
