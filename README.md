@@ -1,166 +1,338 @@
 ﻿# AegisFlow-AI 🛡️⚡
-> **Enterprise RAG Retrieval Engine & Real-Time AI Guardrail Telemetry Pipeline**
 
-[![Python 3.11](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110.0-009688.svg)](https://fastapi.tiangolo.com/)
-[![Qdrant](https://img.shields.io/badge/Qdrant-v1.8.0-red.svg)](https://qdrant.tech/)
-[![ClickHouse](https://img.shields.io/badge/ClickHouse-24.2-yellow.svg)](https://clickhouse.com/)
-[![Kafka](https://img.shields.io/badge/Kafka-Confluent-black.svg)](https://kafka.apache.org/)
----
+> Enterprise AI Guardrails, Grounded RAG Retrieval & Real-Time Telemetry Pipeline
 
-## 🖥️ Control Center & Live Dashboard Suite
+AegisFlow-AI is a containerized FastAPI backend for securing, grounding, and observing AI requests.
 
-### 1. 🛡️ AI Guardrail & PII Inspector
-![AI Guardrail Inspector](docs/guardrail_inspector.png)
+It combines PII and secret redaction, prompt-injection policy checks, Qdrant semantic retrieval, Redis-backed rate limiting, Kafka telemetry streaming, and ClickHouse analytics in one Docker Compose environment.
 
-### 2. 🔍 Grounded Vector RAG Retriever (Qdrant)
-![Grounded RAG Retriever](docs/grounded_rag.png)
+## Core Features
 
-### 3. 📊 Live Kafka Telemetry & ClickHouse Stream
-![Live Kafka & ClickHouse Stream](docs/kafka_clickhouse_stream.png)
-
-### 4. 🧠 Neo4j Agent Knowledge Graph Memory
-![Neo4j Graph Memory](docs/neo4j_graph.png)
-
-### 5. ⚡ Live API Playground & SDK Code Generator
-![Live API Playground & SDK Tester](docs/api_playground.png)
-
-## 📌 Executive Summary
-
-**AegisFlow-AI** is a production-grade microservice architecture designed to solve core reliability, security, and observability challenges in enterprise Large Language Model (LLM) deployments. 
-
-It acts as an inline middleware proxy that:
-1. **Redacts PII & Secrets** (Emails, Credit Cards, API Keys, JWTs) using high-speed regex pattern matching.
-2. **Evaluates Policy & Prompt Injection Attacks** (e.g., `ignore previous instructions`, System Overrides) and returns deterministic safety risk scores.
-3. **Retrieves Grounded RAG Knowledge** using **Qdrant Vector DB** similarity search to eliminate AI hallucinations.
-4. **Asynchronously Streams Analytics Events** to **Apache Kafka** and logs structured records in **ClickHouse** for OLAP observability.
+- **PII & Secret Redaction** — detects emails, phone numbers, SSNs, credit cards, API keys, tokens, passwords, and JWTs.
+- **Prompt Injection Detection** — evaluates suspicious prompts and produces policy violations and risk scores.
+- **Grounded RAG Retrieval** — embeds queries with SentenceTransformers and performs cosine-similarity search in Qdrant.
+- **Redis Rate Limiting** — shared sliding-window rate limiting across application instances.
+- **Kafka Telemetry** — publishes guardrail telemetry events to `aegis.telemetry.events`.
+- **ClickHouse Persistence** — stores structured telemetry for analytical queries.
+- **Telemetry Analytics API** — exposes request, redaction, policy, and latency statistics.
+- **Dockerized Infrastructure** — FastAPI, Qdrant, Kafka, Zookeeper, ClickHouse, and Redis.
+- **Automated CI** — GitHub Actions builds the stack and executes the integration test suite on pushes and pull requests.
 
 ---
 
-
-
-## 🏗️ System Architecture
+## Architecture
 
 ```text
-┌────────────────┐     ┌─────────────────────────────────────────────────────────────────┐
-│ User / Client  ├────►│                      AegisFlow-AI Proxy                         │
-└────────────────┘     │  (FastAPI Middleware Engine)                                    │
-                       └──────────────┬──────────────────┬──────────────────┬────────────┘
-                                      │                  │                  │
-                         1. PII Masking       2. RAG Retrieval    3. Event Telemetry
-                                      │                  │                  │
-                                      ▼                  ▼                  ▼
-                               ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-                               │ Regex Engine│    │ Qdrant DB   │    │ Apache Kafka│
-                               └─────────────┘    └─────────────┘    └──────┬──────┘
-                                                                            │
-                                                                            ▼
-                                                                     ┌─────────────┐
-                                                                     │ ClickHouse  │
-                                                                     │ (OLAP DB)   │
-                                                                     └─────────────┘
+                         ┌───────────────────┐
+                         │   Client / User   │
+                         └─────────┬─────────┘
+                                   │
+                                   ▼
+                         ┌───────────────────┐
+                         │      FastAPI      │
+                         │   AegisFlow-AI    │
+                         └─────────┬─────────┘
+                                   │
+              ┌────────────────────┼────────────────────┐
+              │                    │                    │
+              ▼                    ▼                    ▼
+      ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+      │  Guardrails  │     │     RAG      │     │ Rate Limiter │
+      │ PII + Policy │     │SentenceTrans.│     │    Redis     │
+      └──────┬───────┘     └──────┬───────┘     └──────────────┘
+             │                     │
+             │                     ▼
+             │              ┌──────────────┐
+             │              │    Qdrant    │
+             │              │ Vector Store │
+             │              └──────────────┘
+             │
+             ▼
+      ┌──────────────┐
+      │    Kafka     │
+      │  Telemetry   │
+      └──────────────┘
+
+             │
+             ▼
+      ┌──────────────┐
+      │  ClickHouse  │
+      │  Analytics   │
+      └──────────────┘
 ```
 
 ---
 
+## Technology Stack
 
-
-## 🛠️ Technology Stack
-
-* **API Engine**: Python 3.11, FastAPI, Pydantic v2
-* **Vector Store & RAG**: Qdrant Vector DB, SentenceTransformers
-* **Event Broker**: Apache Kafka, Zookeeper
-* **OLAP Analytics**: ClickHouse Server
-* **In-Memory Cache**: Redis
-* **Containerization**: Docker, Docker Compose
+| Component | Technology |
+|---|---|
+| API | Python 3.11, FastAPI |
+| Configuration | Pydantic Settings v2 |
+| Embeddings | SentenceTransformers |
+| Vector Database | Qdrant |
+| Rate Limiting | Redis |
+| Event Streaming | Apache Kafka |
+| Analytics | ClickHouse |
+| Testing | pytest |
+| Containers | Docker Compose |
+| CI | GitHub Actions |
 
 ---
 
-
-
-## 🚀 Quickstart & Setup
+## Quick Start
 
 ### Prerequisites
-* Docker & Docker Compose installed
 
-### 1. Clone & Spin Up Containers
+Install:
+
+- Docker
+- Docker Compose
+- Git
+
+### Clone the repository
+
 ```bash
 git clone https://github.com/SpandanGowdaBC/aegisflow-ai.git
 cd aegisflow-ai
-
-# Start all microservices (FastAPI, Qdrant, ClickHouse, Kafka, Redis)
-docker-compose up -d --build
 ```
 
-### 2. Verify Health Endpoint
+### Start the complete stack
+
 ```bash
-curl http://localhost:8000/
+docker compose up -d --build
+```
+
+Docker Compose starts:
+
+- FastAPI application
+- Qdrant
+- Redis
+- Kafka
+- Zookeeper
+- ClickHouse
+
+The API is available at:
+
+```text
+http://localhost:8000
+```
+
+Interactive FastAPI documentation:
+
+```text
+http://localhost:8000/docs
 ```
 
 ---
 
+## API Endpoints
 
+### Health
 
-## 📡 API Endpoint Documentation & Examples
-
-### 🛡️ 1. Analyze Guardrails & PII Redaction
-**Endpoint:** `POST /v1/guardrails/analyze`
-
-```bash
-curl -X POST "http://localhost:8000/v1/guardrails/analyze" \
-     -H "Content-Type: application/json" \
-     -d '{
-           "prompt": "Please send my API key secret_9988776655443322 to john.doe@example.com immediately.",
-           "user_id": "usr_101",
-           "tenant_id": "tenant_acme"
-         }'
+```http
+GET /health
 ```
 
-**Response Payload:**
+Checks the application and infrastructure health.
+
+### Guardrail Analysis
+
+```http
+POST /v1/guardrails/analyze
+```
+
+Example request:
+
 ```json
 {
-  "request_id": "req_8a1f9e2b3c",
-  "original_prompt": "Please send my API key secret_9988776655443322 to john.doe@example.com immediately.",
-  "sanitized_prompt": "Please send my API key [REDACTED_API_KEY] to [REDACTED_EMAIL] immediately.",
-  "status": "PASSED",
-  "risk_score": 0.0,
-  "is_safe": true,
-  "redactions_count": 2,
-  "redactions_breakdown": {
-    "API_KEY": 1,
-    "EMAIL": 1
-  },
-  "violations": [],
-  "execution_time_ms": 4.12
+  "prompt": "My email is user@example.com and API key is secret_1234567890abcdef",
+  "user_id": "user-101",
+  "tenant_id": "tenant-acme"
 }
 ```
 
+The guardrail pipeline performs:
+
+1. PII and secret redaction
+2. Policy evaluation
+3. Risk scoring
+4. Telemetry publishing
+5. ClickHouse persistence
+
+Example sanitized content:
+
+```text
+My email is [REDACTED_EMAIL] and [REDACTED_API_KEY]
+```
+
+### Grounded RAG Search
+
+```http
+POST /v1/rag/query
+```
+
+Example:
+
+```json
+{
+  "query": "How should sensitive customer information be handled?",
+  "top_k": 3
+}
+```
+
+Queries are embedded with `all-MiniLM-L6-v2` and searched against the Qdrant knowledge base using cosine similarity.
+
+### Telemetry Statistics
+
+```http
+GET /v1/telemetry/stats
+```
+
+Provides aggregated ClickHouse metrics including:
+
+- Total requests processed
+- Policy events
+- PII redactions
+- Average processing latency
+- Active telemetry stream
+
 ---
 
+## Telemetry Pipeline
 
+Guardrail requests generate structured telemetry containing information such as:
 
-### 🔍 2. Retrieve Grounded RAG Knowledge
-**Endpoint:** `POST /v1/rag/query`
+```text
+request_id
+status
+risk_score
+is_safe
+redactions_count
+redactions_breakdown
+violations
+execution_time_ms
+user_id
+tenant_id
+timestamp
+```
 
-```bash
-curl -X POST "http://localhost:8000/v1/rag/query" \
-     -H "Content-Type: application/json" \
-     -d '{
-           "query": "What are the security guidelines for API tokens?",
-           "top_k": 2
-         }'
+Events are published to:
+
+```text
+Kafka topic: aegis.telemetry.events
+```
+
+and persisted in:
+
+```text
+ClickHouse database: aegisflow_telemetry
+Table: guardrail_events
 ```
 
 ---
 
+## Redis Rate Limiting
 
+AegisFlow uses a Redis sorted-set sliding window.
+
+Rate-limit keys follow:
+
+```text
+aegisflow:rate_limit:<tenant_id>
+```
+
+Using Redis instead of process-local memory allows rate-limit state to be shared between multiple application instances.
 
 ---
 
+## Testing
 
+Run the complete integration suite inside the application container:
+
+```bash
+docker compose exec app pytest -v
+```
+
+The automated suite currently validates:
+
+- ClickHouse telemetry persistence
+- PII and API-key redaction
+- Prompt-injection policy detection
+- Hallucination/faithfulness scoring
+- Redis rate limiting
+- Qdrant semantic retrieval
+
+Kafka publishing has also been verified against the running Kafka broker.
+
+---
+
+## Continuous Integration
+
+GitHub Actions automatically runs the integration pipeline for pushes and pull requests targeting `main`.
+
+The workflow:
+
+```text
+Checkout
+   ↓
+Build Docker infrastructure
+   ↓
+Start services
+   ↓
+Run pytest integration suite
+   ↓
+Collect logs on failure
+   ↓
+Clean up containers
+```
+
+This validates the application against real containerized infrastructure rather than only mocked dependencies.
+
+---
+
+## Project Structure
+
+```text
+aegisflow-ai/
+├── app/
+│   ├── guardrails/
+│   ├── middleware/
+│   ├── rag/
+│   ├── telemetry/
+│   ├── config.py
+│   └── main.py
+├── tests/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── docker-compose.yml
+├── Dockerfile
+├── pytest.ini
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Current Verification Status
+
+The current implementation has been verified with real containerized dependencies for:
+
+- Qdrant semantic search
+- Redis rate limiting
+- Kafka telemetry publishing
+- ClickHouse telemetry persistence
+- Guardrail processing
+- Docker Compose startup
+- Automated GitHub Actions integration testing
+
+---
 
 ## Author
 
 **Spandan Gowda B C**
-* **GitHub**: [@SpandanGowdaBC](https://github.com/SpandanGowdaBC)
-* **Repository**: [AegisFlow-AI](https://github.com/SpandanGowdaBC/aegisflow-ai)
+
+GitHub: [@SpandanGowdaBC](https://github.com/SpandanGowdaBC)
+
+Repository: [AegisFlow-AI](https://github.com/SpandanGowdaBC/aegisflow-ai)
