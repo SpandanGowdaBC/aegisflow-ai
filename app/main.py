@@ -62,6 +62,11 @@ def health_check():
 
 @app.post("/v1/guardrails/analyze", response_model=GuardrailResponse, tags=["Guardrails Engine"])
 def analyze_prompt(payload: PromptRequest):
+    if os.getenv("PUBLIC_DEMO") == "true":
+        if len(payload.prompt) > 2000:
+            raise HTTPException(413, "Prompt too long")
+        payload.tenant_id = "public"
+        payload.user_id = "anonymous"
     if not rate_limiter.is_allowed(payload.tenant_id or "default"):
         raise HTTPException(status_code=429, detail="Rate limit exceeded for tenant")
 
@@ -106,7 +111,12 @@ def analyze_prompt(payload: PromptRequest):
 
 @app.post("/v1/rag/query", response_model=RAGQueryResponse, tags=["RAG Engine"])
 def query_rag(payload: RAGQueryRequest):
-    chunks = vector_store.search_relevant_context(payload.query, payload.top_k)
+    if os.getenv("PUBLIC_DEMO") == "true":
+        if len(payload.query) > 500:
+            raise HTTPException(413, "Query too long")
+        if not rate_limiter.is_allowed("public-search"):
+            raise HTTPException(429, "Please retry later")
+    chunks = vector_store.search_relevant_context(payload.query, payload.top_k or 3)
     return {
         "query": payload.query,
         "grounded_chunks": chunks,
