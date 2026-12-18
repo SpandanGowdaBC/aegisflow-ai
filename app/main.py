@@ -96,6 +96,9 @@ def analyze_prompt(payload: PromptRequest):
         "tenant_id": payload.tenant_id,
         "timestamp": time.time()
     }
+    # Never send raw prompts or visitor identifiers to telemetry.
+    for field in ("original_prompt", "sanitized_prompt", "user_id"):
+        telemetry_payload.pop(field, None)
     kafka_producer.publish(telemetry_payload)
     clickhouse_logger.log_event(telemetry_payload)
 
@@ -110,7 +113,6 @@ def query_rag(payload: RAGQueryRequest):
         "total_retrieved": len(chunks)
     }
 
-@app.get("/v1/telemetry/stats", tags=["Telemetry Metrics"])
 @app.get("/v1/telemetry/stats", tags=["Telemetry Metrics"])
 def get_telemetry_stats():
     return clickhouse_logger.get_stats()
