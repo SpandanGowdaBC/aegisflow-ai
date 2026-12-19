@@ -579,7 +579,7 @@ async function evaluatePrompt(promptText) {
             const prompt = document.getElementById('apiPromptInput').value || "Test prompt";
             const consoleBox = document.getElementById('apiResponseConsole');
 
-            consoleBox.innerText = `[HTTP POST] Calling http://localhost:8000/v1/guardrails/analyze...\n`;
+            consoleBox.innerText = `[HTTP POST] Calling ${location.origin}/v1/guardrails/analyze...\n`;
 
             try {
                 const res = await fetch('/v1/guardrails/analyze', {
@@ -815,6 +815,10 @@ async function evaluatePrompt(promptText) {
         }
 
         window.onload = function() {
+            for (const lang of Object.keys(snippets)) {
+                snippets[lang] = snippets[lang].replaceAll('http://localhost:8000', location.origin);
+            }
+            document.getElementById('sdkCodeSnippet').textContent = snippets.python;
             updateLiveTokenStats();
             loadSample(1);
         };
