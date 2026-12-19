@@ -11,15 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    env:
+      COMPOSE_FILE: compose.host.yaml
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate gateway configuration
+        run: |
+          docker compose --profile https config --quiet
+          docker compose --profile https run --rm --no-deps gateway caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
       - name: Build and start infrastructure
-        run: docker compose up -d --build
+        run: docker compose up -d --build --wait --wait-timeout 480
 
       - name: Run test suite
         run: docker compose exec -T app pytest -v
+
+      - name: Check hosted API
+        run: python3 scripts/check_host.py
 
       - name: Show container logs on failure
         if: failure()
