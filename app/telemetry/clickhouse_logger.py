@@ -156,7 +156,7 @@ class ClickHouseTelemetryLogger:
                     count() AS total_requests_processed,
                     countIf(status != 'PASSED') AS blocked_injections,
                     sum(redactions_count) AS total_pii_redacted,
-                    round(avg(execution_time_ms), 2) AS average_latency_ms
+                    if(count() = 0, 0, round(avg(execution_time_ms), 2)) AS average_latency_ms
                 FROM {self.db}.guardrail_events
                 """
             )
